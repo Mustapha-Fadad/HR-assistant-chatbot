@@ -1,0 +1,133 @@
+{
+ "summary": {
+  "passed": 25,
+  "total": 25
+ },
+ "checks": [
+  {
+   "check": "owner sees own history",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "other employee, same session id → empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "same employee, other role → empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "owner can reference own message",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "foreign message_id → not found",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "profile sent to LLM has no identity fields",
+   "ok": true,
+   "detail": "kept=['anciennete_annees', 'anciennete_au_2026-01-01', 'anciennete_au_2026-12-01', 'anciennete_au_2026-12-31', 'city', 'contract_type', 'department', 'fte', 'grade', 'is_manager', 'position', 'site', 'work_mode']"
+  },
+  {
+   "check": "SQL rows never sent back to the LLM",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "e-mail / phone masked in history",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "leak in 'sources' is caught",
+   "ok": true,
+   "detail": "['iban']"
+  },
+  {
+   "check": "leak in 'retrieved' is caught",
+   "ok": true,
+   "detail": "['secret']"
+  },
+  {
+   "check": "leak in 'sql' is caught",
+   "ok": true,
+   "detail": "['secret']"
+  },
+  {
+   "check": "clean answer not blocked",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "employee: salary average (only own rows visible) is suppressed",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "employee: own-data aggregate not affected",
+   "ok": true,
+   "detail": "[[62.0]]"
+  },
+  {
+   "check": "manager: team aggregate (>= 5 people) still answered",
+   "ok": true,
+   "detail": "[[3.65, 20]]"
+  },
+  {
+   "check": "manager: whoami used for the TEAM does not exempt (team of 4 suppressed)",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "manager: CTE hiding employee_id cannot count rows instead of people",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "manager: per-member detail (individual data allowed by the views) unchanged",
+   "ok": true,
+   "detail": "[[214, 55.0], [212, 26.0], [216, 47.0], [217, 41.0], [215, 29.0]]"
+  },
+  {
+   "check": "hr_admin: not rewritten",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "employee correction → pending proposal",
+   "ok": true,
+   "detail": "P10"
+  },
+  {
+   "check": "pending proposal does not modify kb.glossary",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "rejected proposal never reaches the knowledge base",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "official seed term cannot be redefined",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "current message masked (phone, personal e-mail, IBAN)",
+   "ok": true,
+   "detail": "Je suis joignable au [téléphone] ou [email], IBAN [iban]"
+  },
+  {
+   "check": "work e-mail kept",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}
