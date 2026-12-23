@@ -8,16 +8,37 @@ venv/
 !.env.example
 *.egg-info/
 .ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
 
 # Evaluation outputs and local artefacts
 results/
+*_responses.jsonl
+*_scores.json
+*_scorecard.md
 *.log
+*.log.*
+*.tmp
+*.swp
+*~
+tmp/
+.cache/
+hf_cache/
 .DS_Store
 .idea/
 .vscode/
 
 # Local databases / vector stores built by your pipeline (the provided reference DB stays tracked)
 *.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
 *.duckdb
 pgdata/
 chroma/
@@ -26,3 +47,14 @@ qdrant_storage/
 
 # Local logs of the solution (LLM call counters, interactions)
 solution/logs/
+
+# Fresh model and response caches. Keep the supplied initialization and replay inputs visible.
+solution/data/embeddings_*.npz
+solution/data/*_cache.json
+!solution/data/embeddings_bge-m3.npz
+!solution/data/embeddings_e5-small.npz
+!solution/data/kb_llm_cache.json
+!solution/data/prompt_guard_cache.json
+!solution/data/chat_eval_cache.json
+!solution/data/nl2sql_eval_cache.json
+solution/*_cache.json

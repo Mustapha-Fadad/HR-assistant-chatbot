@@ -12,7 +12,7 @@
    family A (used while building the checks): +1 on small integers, x1.15 otherwise;
    family B (held out, run once): x2, and unit swap (jours <-> mois, euros -> %).
 4. Arithmetic: explicit calculations are recomputed.
-Writes benchmarks/generation_report.json.
+Writes results/benchmarks/generation_report.json.
 """
 from __future__ import annotations
 
@@ -29,6 +29,7 @@ from app import answer as A
 from app import grounding as Gr
 from app import privacy as P
 from rag.retriever import Retriever
+from reports import REPORT_DIR, write_report
 from settings import db_url
 
 SOL = Path(__file__).resolve().parents[1]
@@ -155,7 +156,7 @@ def main():
     report["arithmetic"] = [{"in": a, "out": Gr.fix_arithmetic(a)[0], "ok": e in Gr.fix_arithmetic(a)[0]} for a, e in arith]
     print("arithmetic:", [(x["out"], x["ok"]) for x in report["arithmetic"]])
 
-    (SOL / "benchmarks" / "generation_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_report(REPORT_DIR / "generation_report.json", report)
 
 
 if __name__ == "__main__":

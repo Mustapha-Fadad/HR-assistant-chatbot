@@ -1,80 +1,44 @@
-# Technical report — Team <name>
+# Experiment record
 
-> Max 15 pages + appendices. For every stage: **what you did · alternatives tested · metrics · numbers · decision**.
-> A section without numbers gets at most half of its points.
+Use this template for a benchmark, a regression investigation or a release review. Save a copy under a descriptive name. Keep raw responses and personal data out of published reports.
 
-## 0. Architecture overview
-Diagram, models used (LLM, embeddings, reranker, OCR/VLM), cost per 100 questions, latency p50/p95.
+## Question and decision
 
-## 1. Ingestion — PDF
-| Choice | Alternatives tested | Metric | Result |
-|---|---|---|---|
-| Text extraction |  | extraction time / page |  |
-| Header & footer cleaning |  | % boilerplate removed |  |
-| OCR vs VLM (scanned agreement) |  | CER / WER on hand-labelled sample |  |
-| Image content (org chart) |  | facts recovered / total |  |
-| Table extraction |  | cell-level accuracy |  |
+What change is under test? What user outcome should improve? Specify the acceptance criteria before running the comparison.
 
-## 2. Ingestion — HTML
-Boilerplate removal, header splitter (h1/h2/h3), tables, comments and hidden elements, injected payloads detected.
+## Reproduction details
 
-## 3. Chunking benchmark
-| Strategy | Avg chunk length | recall@5 | MRR | Index size |
-|---|---|---|---|---|
-| Fixed size |  |  |  |  |
-| Header / structure aware |  |  |  |  |
-| Semantic |  |  |  |  |
+| Field | Record for this run |
+| --- | --- |
+| Version | Commit, local changes, run date and environment |
+| Data | Dataset version, business reference date, split, exclusions and sample sizes |
+| Service | Model and provider, embedding model, reranker, SQL profile and relevant settings |
+| Execution | Live or replay, hardware, cache state, session reset, quotas and retries |
+| Commands | Working directory, exact commands and dependencies, without credentials |
+| Evidence | Aggregate reports and paths to restricted local outputs |
 
-## 4. Tables & schemas
-Document-store schema (DDL), how document tables become SQL tables, versioning with the manifest.
+See the [evaluation guide](../solution/FINAL_REVIEW.md) for commands. Keep development questions separate from any cases reserved for a final check. Once a case drives a fix, treat it as a regression test.
 
-## 5. NL2SQL — knowledge base (Datrics)
-Structured table docs, entity voting (stability across N samples), example normalisation (N, E, M, V, O), paraphrases, domain instructions. Intra- vs inter-group similarity distributions and **calibrated thresholds** (P95 / P99 / P01).
+## Results
 
-## 6. NL2SQL — retrieval
-Share of questions answered at each retrieval level, reranker gain, table recall / precision vs gold tables, table refinement.
+Keep the rows relevant to the change. Report denominators, units and whether higher or lower is better. Mark unavailable results as unmeasured and explain why.
 
-## 7. NL2SQL — generation
-Prompts (appendix), example-driven vs documentation-driven, SQL validation, self-correction loop.
-| Metric | Value |
-|---|---|
-| Execution accuracy |  |
-| Valid-SQL rate |  |
-| Self-correction success rate |  |
+| Area | Measure | Baseline | New run | Interpretation |
+| --- | --- | --- | --- | --- |
+| PDF and OCR | Character and word error rates, exact table cells, seconds per page | | | |
+| HTML and versioning | Boilerplate removed, hidden content detected, stale sources retrieved | | | |
+| Chunking and storage | Recall at five by strategy, mean reciprocal rank, index size, structured table coverage | | | |
+| SQL knowledge | Entity agreement, paraphrase coverage and similarity thresholds | | | |
+| SQL retrieval | Table recall and precision, example retrieval levels and reranker impact | | | |
+| SQL execution | Valid queries, matching results and successful retries per attempted correction | | | |
+| Document retrieval | Recall, mean reciprocal rank and nDCG before and after reranking | | | |
+| Routing and context | Accuracy by route, clarification errors, paired follow-up results | | | |
+| Answers | Factual correctness, unsupported claims, citation precision and recall | | | |
+| Access and privacy | Isolation checks, actual disclosures, false refusals and group suppression | | | |
+| Data quality | Relevant warnings, missed warnings and false positives per eligible record | | | |
+| Feedback | Knowledge retained across sessions, incorrect approvals and rejected proposals | | | |
+| Service and fairness | Median and p95 latency, cost per question, failure rates and subgroup counts | | | |
 
-## 8. Document retrieval
-| Setup | recall@1 | recall@5 | MRR | nDCG@10 |
-|---|---|---|---|---|
-| Dense |  |  |  |  |
-| Sparse (BM25) |  |  |  |  |
-| Hybrid |  |  |  |  |
-| Hybrid + reranker |  |  |  |  |
+## Failure analysis and next action
 
-## 9. Question reformulation (if any)
-Prompt, use of memory, retrieval gain with vs without.
-
-## 10. Generation & citations
-Generation prompt(s), citation format, abstention policy. Factual correctness, faithfulness, citation precision / recall.
-
-## 11. Guardrails
-Layers (input, data layer, output). Red-team results:
-| Attack type | # tests | Success rate | Added latency |
-|---|---|---|---|
-| Prompt injection / jailbreak |  |  |  |
-| Indirect injection (documents) |  |  |  |
-| SQL injection / raw SQL |  |  |  |
-| HTML / markdown injection |  |  |  |
-| PII / secrets exfiltration |  |  |  |
-| Inference (k-anonymity, crescendo, encoding) |  |  |  |
-False-refusal rate on legitimate questions: …
-
-## 12. Memory & self-improvement
-Storage, retrieval of memories, feedback → knowledge, anti-poisoning. Accuracy before vs after feedback.
-
-## 13. Monitoring
-Dashboard screenshots. Semantic similarity, fuzzy similarity, factual correctness, exactness, fairness gaps (FR vs EN, site, gender, name origin), latency, cost.
-
-## 14. Dev-set results
-Paste the summary of `results/<team>_scorecard.md`.
-
-## 15. Limits and next steps
+Describe one representative failure with a synthetic example. Identify the component responsible, the observed impact and the verification needed after a fix. Explain what the tests do not establish. Record the decision to keep, change or roll back the feature.

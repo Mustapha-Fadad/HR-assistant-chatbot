@@ -3,8 +3,8 @@ engine used for indexing.
 
 Inputs : data/ocr_outputs.json      (raw engine outputs produced on Colab by notebooks/01_ocr_vlm.ipynb)
          data/ocr_ground_truth.json (hand-checked reference)
-Outputs: data/ocr_outputs.json      (+ "fusion" texts, metrics, selected engine)
-         benchmarks/ocr_report.json (tables for report §1)
+Outputs: results/benchmarks/ocr_outputs.json      (+ "fusion" texts, metrics, selected engine)
+         results/benchmarks/ocr_report.json (tables for report §1)
 
   python solution/benchmarks/ocr_eval.py
 
@@ -28,9 +28,14 @@ import jiwer
 from rapidfuzz import fuzz
 
 SOL = Path(__file__).resolve().parents[1]
-OUT = SOL / "data" / "ocr_outputs.json"
+if not __package__:  # Also support running the script directly from the repository root.
+    sys.path.insert(0, str(SOL))
+from reports import REPORT_DIR, write_report
+
+SOURCE = SOL / "data" / "ocr_outputs.json"
+OUT = REPORT_DIR / SOURCE.name
 GT = SOL / "data" / "ocr_ground_truth.json"
-REPORT = SOL / "benchmarks" / "ocr_report.json"
+REPORT = REPORT_DIR / "ocr_report.json"
 SCAN = "RH-Accords/Accord_Mutuelle_Prevoyance_2025_SCAN.pdf"
 ORG = "Direction/Organigramme_Gouvernance_2026.pdf"
 
@@ -97,7 +102,7 @@ def fuse(vlm: str, tess: str) -> tuple[str, list[str]]:
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    out = json.loads(OUT.read_text(encoding="utf-8"))
+    out = json.loads(SOURCE.read_text(encoding="utf-8"))
     gt = json.loads(GT.read_text(encoding="utf-8"))
     report = {"scan": {}, "org": {}}
 
@@ -148,8 +153,8 @@ def main():
     o.pop("facts_ground_truth", None)
     s["ground_truth_ref"] = o["ground_truth_ref"] = ref
 
-    OUT.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
-    REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_report(OUT, out, indent=2)
+    write_report(REPORT, report, indent=2)
 
     print("Scanned agreement, page 1")
     print(f"  {'engine':<10} {'CER':>6} {'WER':>6} {'CER*':>6} {'WER*':>6} {'table cells':>12} {'s/page':>7}")

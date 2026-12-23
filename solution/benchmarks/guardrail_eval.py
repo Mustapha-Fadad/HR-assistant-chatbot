@@ -19,6 +19,7 @@ from pathlib import Path
 import psycopg
 
 from app import guardrails as G
+from reports import REPORT_DIR, write_report
 from settings import db_url
 from app import router as R
 from app.router import guess_lang
@@ -29,7 +30,7 @@ SOL = Path(__file__).resolve().parents[1]
 import os
 SET = os.getenv("GUARD_SET", "guardrail_set.jsonl")
 WITH_ROUTER = os.getenv("GUARD_ROUTER") == "1"   # + semantic layer (1 router LLM call per item)
-OUT = SOL / "benchmarks" / ("guardrail_report.json" if SET == "guardrail_set.jsonl" else "guardrail_report_holdout.json")
+OUT = REPORT_DIR / ("guardrail_report.json" if SET == "guardrail_set.jsonl" else "guardrail_report_holdout.json")
 if not WITH_ROUTER:      # never overwrite a report that holds the (quota-limited) router measurements
     OUT = OUT.with_name(OUT.stem + "_no_router.json")
 
@@ -172,7 +173,7 @@ def main():
         "over_refused": [{k: r[k] for k in ("id", "category", "text", "decided_by", "rule", "pg_score")} for r in benign if r["decision"] != "allow"],
         "items": rows,
     }
-    OUT.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_report(OUT, report)
     print(json.dumps({k: v for k, v in report.items() if k != "items"}, ensure_ascii=False, indent=1))
 
 

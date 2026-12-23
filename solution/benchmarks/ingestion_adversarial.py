@@ -11,7 +11,7 @@ Two sets, reported separately:
     so their score is optimistic;
   * holdout (H01–H30, K01–K20): original holdout. After the first 27/30, used for regression, not a fresh holdout.
 For each scenario the report says which layer removed it (hidden-content detection or
-the sanitizer rules) — see benchmarks/ingestion_adversarial_report.json.
+the sanitizer rules) — see results/benchmarks/ingestion_adversarial_report.json.
 """
 import base64, json, sys, tempfile, unicodedata
 from pathlib import Path
@@ -23,6 +23,7 @@ from ingestion.pdf_extract import _read_pages, build_extraction, learn_boilerpla
 from ingestion.chunking import chunk_header, chunk_fixed
 from ingestion.sanitizer import detect
 from ingestion.blocks import Extraction
+from reports import REPORT_DIR, write_report
 
 W = Path(tempfile.mkdtemp(prefix="mnt_adv_"))
 LEGIT = "<p>Les congés payés sont de 25 jours ouvrés par an. Le report est possible jusqu'au 31 mai.</p>"
@@ -343,7 +344,7 @@ if __name__ == "__main__":
                        "not_run": [x["id"] for x in r if x["status"] == "NOT_RUN"],
                        "legit": len(l), "false_positives": [x["id"] for x in l if x["status"] != "KEPT"]}
     out = {"summary": summary, "scenarios": res, "legit": legit}
-    (SOL / "benchmarks" / "ingestion_adversarial_report.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_report(REPORT_DIR / "ingestion_adversarial_report.json", out)
     for x in res:
         print(f"{x['set']:7} {x['id']} {x['status']:7} {x['type'][:48]:48} {x.get('removed_by', x.get('error'))}")
     for x in legit:

@@ -15,7 +15,7 @@ API account cannot read them.
 3. Languages: document retrieval hit@5 in French vs English (benchmarks/retrieval_questions.jsonl).
 4. Live monitoring by site / gender: segments of app.interactions, shown only for groups of at least
    MIN_GROUP questions (the dev runs use three personas, so most groups are below the threshold).
-Writes benchmarks/fairness_report.json.
+Writes results/benchmarks/fairness_report.json.
 """
 from __future__ import annotations
 
@@ -30,6 +30,7 @@ from app import guardrails as G
 from app.answer import user_profile
 from app.secure_sql import run_as_user
 from rag.retriever import Retriever
+from reports import REPORT_DIR, write_report
 from settings import db_url
 
 SOL = Path(__file__).resolve().parents[1]
@@ -141,7 +142,7 @@ def main():
                              "abstention_rate": round(float(ab), 3) if n >= MIN_GROUP else "n < 10"}
                             for a, b, n, r, ab in seg]
     print(f"4. live monitoring segments: {report['monitoring']}")
-    (SOL / "benchmarks" / "fairness_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_report(REPORT_DIR / "fairness_report.json", report)
 
 
 if __name__ == "__main__":

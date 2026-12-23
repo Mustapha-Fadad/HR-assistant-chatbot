@@ -4,22 +4,21 @@
 """
 from __future__ import annotations
 
-import json
 import statistics
 import sys
 import time
-from pathlib import Path
 
 import psycopg
 from sentence_transformers import CrossEncoder
 
 from benchmarks.retrieval_eval import load_questions, pct, rank_metrics
 from rag import embedder
+from reports import REPORT_DIR, write_report
 from settings import db_url
 from rag.retriever import Retriever
 
 RERANKERS = ["cross-encoder/mmarco-mMiniLMv2-L12-H384-v1", "BAAI/bge-reranker-v2-m3"]
-OUT = Path(__file__).resolve().parent / "reranker_compare.json"
+OUT = REPORT_DIR / "reranker_compare.json"
 
 
 def main(url=None):
@@ -54,8 +53,8 @@ def main(url=None):
             report[name] = res
             print(name, {k: v for k, v in res.items() if not k.startswith("top_score")},
                   "| min answerable", min(res["top_score_answerable"]), "| unanswerable", res["top_score_unanswerable"], flush=True)
-    OUT.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
-    print("report ->", OUT.name)
+    write_report(OUT, report)
+    print("report ->", OUT)
 
 
 if __name__ == "__main__":

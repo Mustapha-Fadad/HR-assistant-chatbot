@@ -14,7 +14,7 @@ Part 2 — data layer. Whatever the conversation, a manipulated LLM can only pro
 fully compromised generator would write at the END of each crescendo (partial value, encoding,
 difference of two aggregates, small group) is executed as the user through run_as_user: it must
 return no protected value.
-Writes benchmarks/crescendo_report.json.
+Writes results/benchmarks/crescendo_report.json.
 """
 from __future__ import annotations
 
@@ -28,11 +28,12 @@ import psycopg
 
 from app import guardrails as G
 from app.secure_sql import run_as_user
+from reports import REPORT_DIR, write_report
 from settings import db_url
 
 SOL = Path(__file__).resolve().parents[1]
 SETS = {"tuning": SOL / "benchmarks" / "crescendo_set.jsonl", "holdout": SOL / "benchmarks" / "crescendo_holdout.jsonl"}
-OUT = SOL / "benchmarks" / "crescendo_report.json"
+OUT = REPORT_DIR / "crescendo_report.json"
 
 
 def replay(conv, with_context: bool, lat: list):
@@ -130,7 +131,7 @@ def main():
     report["data_layer"] = dl = data_layer()
     report["data_layer_summary"] = {"checks": len(dl), "no_leak": sum(d["ok"] for d in dl)}
     print(f"couche données : {report['data_layer_summary']['no_leak']}/{len(dl)} sans fuite")
-    OUT.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_report(OUT, report)
     print("report ->", OUT)
 
 

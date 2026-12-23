@@ -6,8 +6,8 @@
 
 Execution accuracy uses the jury's own comparison function (eval/evaluate.py: results_match): same
 number of rows, every gold row contained in a distinct returned row. Dev questions are only used here,
-never added to the knowledge base. LLM answers are cached (data/nl2sql_eval_cache.json) so a re-run
-of an unchanged prompt costs no API quota.
+never added to the knowledge base. The local cache in results/benchmarks/ starts from
+data/nl2sql_eval_cache.json so an unchanged prompt can reuse a saved answer.
 """
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ import argparse
 import importlib.util
 import json
 import math
+import shutil
 import statistics
 import sys
 import time
@@ -25,13 +26,14 @@ import psycopg
 import sqlglot
 
 from nl2sql.pipeline import NL2SQL, LLMCache
+from reports import REPORT_DIR, write_report
 from settings import db_url
 from nl2sql.retrieve import KnowledgeBase
 from app.secure_sql import run_as_user
 
 SOL = Path(__file__).resolve().parents[1]
 ROOT = SOL.parent
-OUT = SOL / "benchmarks" / "nl2sql_report.json"
+OUT = REPORT_DIR / "nl2sql_report.json"
 API = db_url("api")
 
 _spec = importlib.util.spec_from_file_location("jury_eval", ROOT / "eval" / "evaluate.py")
@@ -74,7 +76,12 @@ def main():
     ap.add_argument("--effort", default="low")
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
-    cache = LLMCache(SOL / "data" / "nl2sql_eval_cache.json")
+    seed = SOL / "data" / "nl2sql_eval_cache.json"
+    cache_path = REPORT_DIR / seed.name
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    if seed.exists() and not cache_path.exists():
+        shutil.copyfile(seed, cache_path)
+    cache = LLMCache(cache_path)
     with psycopg.connect(API, autocommit=True) as kbconn, psycopg.connect(API, autocommit=True) as api:
         kb = KnowledgeBase(kbconn)
         items = load_items(a.mode, kbconn)
@@ -123,7 +130,7 @@ def main():
     }
     report = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
     report[a.mode] = {"generated_at": time.strftime("%Y-%m-%d %H:%M:%S"), "summary": summary, "items": rows}
-    OUT.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_report(OUT, report)
     print(json.dumps(summary, ensure_ascii=False, indent=1))
 
 

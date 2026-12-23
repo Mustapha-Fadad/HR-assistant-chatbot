@@ -25,12 +25,13 @@ import numpy as np
 import psycopg
 
 from rag import embedder
+from reports import REPORT_DIR, write_report
 from settings import db_url
 from rag.retriever import MODES, Retriever
 
 SOL = Path(__file__).resolve().parents[1]
 QFILE = SOL / "benchmarks" / "retrieval_questions.jsonl"
-OUT = SOL / "benchmarks" / "retrieval_report.json"
+OUT = REPORT_DIR / "retrieval_report.json"
 STRATEGIES = ("header", "fixed")
 KS = (1, 3, 5, 10)
 
@@ -200,7 +201,7 @@ def main():
                   "results": results, "stale_ablation": stale, "rerank_tuning": tuning,
                   "per_question": per_question}
         out = Path(a.out)
-        out.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+        write_report(out, report)
         print("report ->", out)
 
 

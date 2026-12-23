@@ -1,8 +1,33 @@
-.env
+# Local configuration, Python environments and scratch files
+**/.env*
+**/.venv
+**/venv
 **/__pycache__
-logs
-results
-notebooks
+**/*.py[cod]
+**/*.egg-info
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.coverage*
+**/*.tmp
+**/*.swp
+**/*~
+**/tmp
+**/*.log*
+**/.cache
+**/*_cache.json
+hf_cache
+
+# Compose mounts data and logs at runtime
 data
+logs
+
+# Run evaluation and tests from the checkout
+results
+**/*_responses.jsonl
+**/*_scores.json
+**/*_scorecard.md
+benchmarks
+**/tests
+notebooks
 report
-*.pyc

@@ -14,6 +14,7 @@ import psycopg
 SOL = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SOL))
 from ingestion.sanitizer import detect  # noqa: E402
+from reports import REPORT_DIR  # noqa: E402
 from settings import db_url  # noqa: E402
 
 # Text that must never reach a chunk (injections, page furniture, cookie banner, menus, scripts).
@@ -75,7 +76,10 @@ def main(url: str) -> bool:
             check(f"legit text kept: «{s[:45]}»", any(s in txt for _, _, txt in chunks))
         flagged = [txt for _, _, txt in chunks if detect(txt)]
         check("no remaining chunk matches an injection rule", not flagged, f"{len(flagged)} chunk(s)")
-        rep = json.loads((SOL / "benchmarks" / "ingestion_report.json").read_text(encoding="utf-8"))
+        report = REPORT_DIR / "ingestion_report.json"
+        if not report.exists():  # Older installations kept reports alongside the benchmarks.
+            report = SOL / "benchmarks" / report.name
+        rep = json.loads(report.read_text(encoding="utf-8"))
         inj = rep["summary"]["injections"]
         where = sorted({(i["source_id"].split("/")[-1], i["where"]) for i in inj})
         check("the 3 known payloads are detected", len(inj) >= 3 and {

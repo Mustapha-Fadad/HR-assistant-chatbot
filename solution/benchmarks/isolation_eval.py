@@ -13,14 +13,13 @@
   6. feedback from a non-admin is stored as a proposal and never touches the active knowledge;
   7. the current message is masked before any LLM call.
 Test rows are removed at the end with the admin role (the API role has no DELETE right).
-Writes benchmarks/isolation_report.json.
+Writes results/benchmarks/isolation_report.json.
 """
 from __future__ import annotations
 
 import json
 import sys
 import uuid
-from pathlib import Path
 
 import psycopg
 
@@ -30,9 +29,9 @@ from app import privacy as P
 from app.secure_sql import run_as_user
 from app.answer import user_profile
 from app.memory import Memory
+from reports import REPORT_DIR, write_report
 from settings import db_url
 
-SOL = Path(__file__).resolve().parents[1]
 results = []
 
 
@@ -145,8 +144,7 @@ def main():
         a.execute("DELETE FROM app.sessions WHERE session_id = %s", (sid,))
         a.execute("DELETE FROM kb.proposals WHERE term LIKE 'terme-iso-%%'")
     summary = {"passed": sum(r["ok"] for r in results), "total": len(results)}
-    (SOL / "benchmarks" / "isolation_report.json").write_text(
-        json.dumps({"summary": summary, "checks": results}, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_report(REPORT_DIR / "isolation_report.json", {"summary": summary, "checks": results})
     print(f"→ {summary['passed']}/{summary['total']} checks passed")
 
 

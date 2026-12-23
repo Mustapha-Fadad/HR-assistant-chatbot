@@ -14,7 +14,6 @@ picking the best one would be optimistic, so all three are shown.
 """
 from __future__ import annotations
 
-import json
 import sys
 import time
 from pathlib import Path
@@ -28,10 +27,11 @@ from ingestion import ocr_merge, run_ingestion as RI
 from ingestion.chunking import chunk_semantic
 from rag import embedder
 from rag.retriever import MODES, Retriever
+from reports import REPORT_DIR, write_report
 from settings import db_url
 
 SOL = Path(__file__).resolve().parents[1]
-OUT = SOL / "benchmarks" / "chunking_semantic_report.json"
+OUT = REPORT_DIR / "chunking_semantic_report.json"
 PERCENTILES = (10, 25, 50)
 
 
@@ -129,7 +129,7 @@ def main():
         conn.rollback()                                          # the indexed corpus stays untouched
         left = conn.execute("SELECT count(*) FROM docs.chunks WHERE strategy LIKE 'semantic%'").fetchone()[0]
         report["semantic_chunks_left_in_db"] = left
-    OUT.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_report(OUT, report)
     print("report ->", OUT, "| semantic chunks left in DB:", left)
 
 

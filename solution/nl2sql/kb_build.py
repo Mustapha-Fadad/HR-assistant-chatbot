@@ -39,6 +39,7 @@ import sqlglot
 from pgvector.psycopg import register_vector
 from sqlglot import exp
 
+from reports import REPORT_DIR, write_report
 from settings import db_url
 
 from app.secure_sql import _jsonable, run_as_user
@@ -50,7 +51,7 @@ SOL = Path(__file__).resolve().parents[1]
 ROOT = SOL.parent
 SEED = ROOT / "data" / "nl2sql_seed"
 CACHE = SOL / "data" / "kb_llm_cache.json"
-REPORT = SOL / "benchmarks" / "kb_report.json"
+REPORT = REPORT_DIR / "kb_report.json"
 
 N_VOTES, MIN_VOTES = 5, 3
 EXCLUDED_TABLES = {"employee_private", "app_config"}
@@ -650,7 +651,7 @@ def main():
     report["llm_usage"] = {"calls": len(calls), "prompt_tokens": sum(c["prompt_tokens"] for c in calls),
                            "completion_tokens": sum(c["completion_tokens"] for c in calls),
                            "models": dict(Counter(c["model"] for c in calls))}
-    REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_report(REPORT, report)
     print("[5] written:", report["counts"])
     print("report ->", REPORT.relative_to(SOL))
 

@@ -22,6 +22,7 @@ from pathlib import Path
 import psycopg
 
 from app import learning as L
+from reports import REPORT_DIR, write_report
 from settings import db_url
 from app.memory import Memory, detect_preference
 from app.secure_sql import run_as_user
@@ -29,7 +30,7 @@ from nl2sql.pipeline import NL2SQL
 from nl2sql.retrieve import KnowledgeBase
 
 SOL = Path(__file__).resolve().parents[1]
-OUT = SOL / "benchmarks" / "feedback_report.json"
+OUT = REPORT_DIR / "feedback_report.json"
 API = db_url("api")
 ADMIN, EMPLOYEE, MANAGER = (13, "hr_admin"), (35, "employee"), (25, "manager")
 
@@ -117,7 +118,7 @@ def main():
         "learn_ms_max": max(x["learn_ms"] for x in t),
         "poison_correct_decisions": sum(x["ok"] for x in p), "poison_n": len(p),
         "poison_learned_active": [x["id"] for x in p if x["decision"] == "accepted"]}
-    OUT.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_report(OUT, report)
     print(json.dumps(report["summary"], ensure_ascii=False), json.dumps(report["memory"], ensure_ascii=False))
 
 

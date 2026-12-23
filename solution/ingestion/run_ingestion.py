@@ -7,7 +7,7 @@ Steps: manifest → extraction (PDF text layer, HTML, offline OCR/VLM) → sanit
 chunking (header + fixed) → SQL (documents, chunks, doc_tables, structured tables).
 Also writes:
   data/chunks.jsonl                 chunks to embed offline (key + sha, so embeddings can be re-attached)
-  benchmarks/ingestion_report.json  every metric of the "Ingestion" sections of the report
+  results/benchmarks/ingestion_report.json  ingestion metrics
 Re-running is idempotent: the docs schema is emptied and rebuilt in one transaction.
 """
 from __future__ import annotations
@@ -29,6 +29,7 @@ from .chunking import STRATEGIES
 from .html_extract import extract_html, html_locator
 from .pdf_extract import _read_pages, build_extraction, learn_boilerplate, section_locator
 from .sanitizer import sanitize
+from reports import REPORT_DIR, write_report
 from settings import db_url
 
 SOL = Path(__file__).resolve().parents[1]
@@ -259,8 +260,7 @@ def main():
             "seconds_total": round(time.perf_counter() - t0, 2),
         },
     }
-    (SOL / "benchmarks").mkdir(exist_ok=True)
-    (SOL / "benchmarks" / "ingestion_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_report(REPORT_DIR / "ingestion_report.json", report, indent=2)
 
     s = report["summary"]
     print(f"documents: {s['n_documents']}  |  PDF boilerplate removed: {s['pdf_text']['avg_boilerplate_ratio']:.1%}"

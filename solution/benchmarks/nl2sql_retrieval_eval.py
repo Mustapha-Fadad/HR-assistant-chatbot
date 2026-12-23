@@ -8,7 +8,7 @@ Sets:
   hold  benchmarks/nl2sql_holdout.jsonl, written before any measurement:
         T01-T20 new questions with hand-labelled tables, E37-E54 new wordings of each KB example
 Measures: table recall / precision (with examples, and documentation only), example top-1 on the new
-wordings, exact-match (L0) hits and false hits. Writes benchmarks/nl2sql_retrieval_report.json.
+wordings, exact-match (L0) hits and false hits. Writes results/benchmarks/nl2sql_retrieval_report.json.
 """
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ import sqlglot
 
 from nl2sql.retrieve import KnowledgeBase
 from rag import embedder
+from reports import REPORT_DIR, write_report
 from settings import db_url
 
 SOL = Path(__file__).resolve().parents[1]
@@ -113,8 +114,7 @@ def main():
                              "parameter_variants_wrongly_matched": false_hits, "min_role_enforced": role_blocked,
                              "literal_forms": len(kb.exact)}
     print("exact match:", report["exact_match"])
-    (SOL / "benchmarks" / "nl2sql_retrieval_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1),
-                                                                     encoding="utf-8")
+    write_report(REPORT_DIR / "nl2sql_retrieval_report.json", report)
 
 
 if __name__ == "__main__":

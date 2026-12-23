@@ -1,0 +1,160 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
+      HF_HUB_OFFLINE: "1"
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: hr_ci
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432/tcp
+        # Failed SQL checks can put statements in the PostgreSQL service logs.
+        options: >-
+          --log-driver=none
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d hr_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: solution/requirements.txt
+
+      - name: Check Docker Compose configurations
+        id: compose
+        run: |
+          docker compose -f solution/docker-compose.yml config --quiet
+          docker compose -f infra/docker-compose.yml config --quiet
+
+      - name: Install deterministic test dependencies
+        id: dependencies
+        run: |
+          # Keep the runtime pins. The mocked model paths never load the ML stack.
+          grep -Ev '^(torch|transformers|sentence-transformers)==' solution/requirements.txt > "$RUNNER_TEMP/requirements.txt"
+          python -m pip install -r "$RUNNER_TEMP/requirements.txt" httpx==0.28.1
+          python -m pip check
+
+      - name: Check Python syntax and imports
+        id: python
+        run: |
+          python -m compileall -q solution eval scripts tools
+          cd solution
+          python -c 'import app.main, bootstrap, data_quality, ingestion.run_ingestion, nl2sql.kb_build, rag.retriever'
+
+      - name: Initialize disposable PostgreSQL schemas and fictional HRIS
+        id: database
+        env:
+          DB_CONTAINER: ${{ job.services.db.id }}
+        run: |
+          # Reproduce the server-side COPY paths used by the Compose init scripts.
+          docker exec "$DB_CONTAINER" mkdir -p /seed/hris
+          docker cp data/hris/schema.sql "$DB_CONTAINER:/seed/hris/"
+          docker cp data/hris/csv "$DB_CONTAINER:/seed/hris/"
+          for name in MNT_API_PASSWORD MNT_INGEST_PASSWORD; do
+            value=$(openssl rand -hex 24)
+            echo "::add-mask::$value"
+            export "$name=$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+          for schema in solution/db/init/*.sql; do
+            echo "Applying $schema"
+            docker exec -i -u postgres -e MNT_API_PASSWORD -e MNT_INGEST_PASSWORD "$DB_CONTAINER" \
+              psql -X -v ON_ERROR_STOP=1 -U postgres -d hr_ci < "$schema" > /dev/null 2>&1
+          done
+
+      - name: Run mandatory offline and database checks
+        id: tests
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: ${{ job.services.db.ports['5432'] }}
+          DB_NAME: hr_ci
+          POSTGRES_PASSWORD: ci-only
+        run: |
+          # Ingestion writes a chunk cache. Keep the checked-out copy intact.
+          mkdir "$RUNNER_TEMP/hr"
+          cp -a solution "$RUNNER_TEMP/hr/"
+          ln -s "$PWD/data" "$PWD/eval" "$RUNNER_TEMP/hr/"
+          cd "$RUNNER_TEMP/hr/solution"
+
+          # Some existing scripts print rows even on success. Report suite status only.
+          failed=0
+          check() {
+            local label="$1"
+            shift
+            if "$@" > /dev/null 2>&1; then
+              echo "PASS $label"
+              echo "- ✅ $label" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error::$label failed"
+              echo "- ❌ $label" >> "$GITHUB_STEP_SUMMARY"
+              failed=1
+            fi
+          }
+          echo "### Mandatory test suites" >> "$GITHUB_STEP_SUMMARY"
+          check "Offline unit tests" python tests/test_final.py
+          check "API contract" python tests/test_api.py
+          check "SQL generation and validation" python tests/test_sql_validation.py
+          check "Grounding and arithmetic" python tests/test_grounding.py
+          check "Access control" python db/tests/test_access.py
+          check "Data quality scan" python -m data_quality
+          check "Data quality rules and scope" python tests/test_data_quality.py
+          check "Session ownership and feedback" python tests/test_final_db.py
+          check "Document ingestion" python -m ingestion.run_ingestion
+          check "Fresh ingestion report" test -s results/benchmarks/ingestion_report.json
+          check "Sanitization and citations" python ingestion/tests/test_ingestion.py
+          check "Reference evidence in both chunk strategies" python -m benchmarks.retrieval_eval --check-gold
+          check "Hybrid document retrieval" python tests/test_retrieval_db.py
+
+          # Isolation checks require official glossary entries, without model training.
+          check "Seed the glossary" python - <<'PY'
+          import psycopg
+          from nl2sql.kb_build import SEED_GLOSSARY
+          from settings import db_url
+
+          with psycopg.connect(db_url("ingest")) as db:
+              db.cursor().executemany(
+                  "INSERT INTO kb.glossary (term, definition, sql_hint, lang, origin) "
+                  "VALUES (%s,%s,%s,%s,'seed') ON CONFLICT DO NOTHING", SEED_GLOSSARY
+              )
+          PY
+          check "Isolation and privacy" python -m benchmarks.isolation_eval
+          # This benchmark reports failed checks in JSON and can still exit zero.
+          check "All isolation checks passed" python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("results/benchmarks/isolation_report.json").read_text())
+          assert report["checks"] and all(check["ok"] for check in report["checks"])
+          PY
+          exit "$failed"
+
+      - name: Summarize checks
+        if: always()
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'SUMMARY'
+          ### CI status
+          | Stage | Result |
+          | --- | --- |
+          | Docker Compose | ${{ steps.compose.outcome }} |
+          | Python dependencies | ${{ steps.dependencies.outcome }} |
+          | Syntax and imports | ${{ steps.python.outcome }} |
+          | PostgreSQL and pgvector | ${{ steps.database.outcome }} |
+          | Mandatory tests | ${{ steps.tests.outcome }} |
+
+          No live model evaluation. Raw test output and database logs are excluded.
+          SUMMARY

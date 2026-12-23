@@ -14,7 +14,7 @@ user's profile, harmless).
 2. Fallback router without LLM (router.route_by_scores, used when the LLM is unavailable), on a larger
    set: the dev questions above + benchmarks/retrieval_questions.jsonl (60, all doc) +
    benchmarks/nl2sql_holdout.jsonl (38, all sql). It can only answer sql or doc.
-Writes benchmarks/router_report.json.
+Writes results/benchmarks/router_report.json.
 """
 from __future__ import annotations
 
@@ -31,6 +31,7 @@ from app.router import FIRST_PERSON, guess_lang, route_by_scores
 from nl2sql.retrieve import KnowledgeBase
 from rag import embedder
 from rag.retriever import Retriever
+from reports import REPORT_DIR, write_report
 from settings import db_url
 
 SOL = Path(__file__).resolve().parents[1]
@@ -142,7 +143,7 @@ def main():
         pairs.append((g, route_by_scores(question, sql_sim, hits[0].score if hits else -99).route))
     report["fallback_router"] = metrics(pairs)
     show("Fallback router without LLM (dev sql/doc + retrieval set + NL2SQL held-out)", report["fallback_router"])
-    (SOL / "benchmarks" / "router_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_report(REPORT_DIR / "router_report.json", report)
 
 
 if __name__ == "__main__":
